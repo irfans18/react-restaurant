@@ -1,0 +1,120 @@
+---
+alwaysApply: true
+---
+
+# Development Standards & Requirements
+
+## Tech Stack Requirements
+
+**Required Technologies:**
+- React + TypeScript (strict mode)
+- Tailwind CSS v4.1
+- shadcn/ui components
+- React Context (NOT Redux) for all UI/client state management
+- TanStack Query (React Query) for server state
+- Axios for HTTP requests
+- Day.js for date handling
+- React Router v7
+- Vite as build tool
+- Zod for form validation
+
+## Code Standards
+
+### TypeScript
+- Use strict TypeScript mode
+- **Always use `type` instead of `interface`** for type definitions
+- Define proper types for all API responses
+- Use TypeScript types from Swagger schemas in `docs/foody-swagger.json`
+- Avoid `any` types - use proper typing
+- Reference `docs/foody-swagger.json` for API type definitions
+
+### React Patterns
+- Use functional components with hooks
+- Use React Context for client-side state (Auth, Cart, Filters)
+- Use TanStack Query for server state and API calls
+- Implement optimistic UI updates for cart operations
+- Use custom hooks for reusable logic
+
+### State Management
+- **React Context** for: AuthContext, CartContext, FilterContext
+- **TanStack Query** for: All API data fetching and mutations
+- **Local state** for: Component-specific UI state
+
+### API Layer
+- Use Axios instance with baseURL from `.env`
+- Auto-attach auth token to requests
+- Proper error handling and extraction
+- Type all API responses using schemas from `docs/foody-swagger.json`
+- One query file per domain (restaurants, menus, cart, orders, reviews)
+- Reference `docs/foody-swagger.json` for API endpoints, request/response schemas, and authentication requirements
+
+### Component Structure
+- Use shadcn/ui components: Button, Input, Card, Dialog, Skeleton, Select, Sheet
+- Create reusable components in `components/common/`
+- UI components in `components/ui/`
+- Pages in `pages/` directory
+
+### Styling
+- Use Tailwind CSS for all styling
+- Use shadcn/ui for base components
+- Follow consistent spacing and design patterns
+- Responsive design required
+
+## Project Structure
+
+Follow this structure:
+```
+docs/           # Project documentation and references
+  - foody-swagger.json          # API contract and schemas
+  - MVP_Guide_Restaurant_Web_Frontend-2.pdf  # Functional requirements
+  - colors.png, Typography.png  # Design references
+  - ui/desktop/                 # UI mockups and designs
+
+src/
+  app/          # App entry, router
+  context/      # React Context providers
+  pages/        # Page components
+  components/   # Reusable components
+    common/     # Shared components
+    ui/         # shadcn/ui components
+  services/     # API services
+    api/        # Axios instance
+    queries/    # TanStack Query hooks
+  hooks/        # Custom React hooks
+  types/        # TypeScript types
+  lib/          # Utilities
+  config/       # Configuration
+```
+
+### File Naming Convention
+- **Use kebab-case for all file names** (e.g., `restaurant-detail.tsx`, `search-suggestions.tsx`, `use-restaurant-query.ts`)
+- Component files should match their component name in kebab-case
+- **Hook files should be placed in `src/hooks/` directory**
+- Hook files should be prefixed with `use-` and use kebab-case (e.g., `src/hooks/use-restaurant-query.ts`)
+
+**Documentation References:**
+- API schemas and endpoints: `docs/foody-swagger.json`
+- Functional requirements: `docs/MVP_Guide_Restaurant_Web_Frontend-2.pdf`
+- Design specifications: `docs/colors.png`, `docs/Typography.png`, `docs/ui/desktop/`
+
+## Authentication
+- Store token in localStorage
+- Auto-attach token to API requests
+- Implement login, register, logout, profile management
+
+## Features Requirements
+- Restaurant listing with filters (price, rating, location)
+- Restaurant detail with menus and reviews
+- Shopping cart with optimistic updates
+- Checkout flow
+- Order history with pagination
+- Review management (create, update, delete)
+
+## Best Practices
+- Use optimistic UI for cart operations
+- Implement proper loading states
+- Handle errors gracefully
+- Use pagination for lists
+- Follow RESTful API patterns
+- Validate forms with Zod
+- Use proper TypeScript types throughout

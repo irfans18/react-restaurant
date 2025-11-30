@@ -1,0 +1,115 @@
+@import 'tailwindcss';
+@import '@fontsource/nunito/400.css';
+@import '@fontsource/nunito/500.css';
+@import '@fontsource/nunito/600.css';
+@import '@fontsource/nunito/700.css';
+@import '@fontsource/nunito/800.css';
+
+@theme {
+  /* Neutral Colors */
+  --color-neutral-25: #FDFDFD;
+  --color-neutral-50: #FAFAFA;
+  --color-neutral-100: #F5F5F5;
+  --color-neutral-200: #E9EAEB;
+  --color-neutral-300: #D5D7DA;
+  --color-neutral-400: #A4A7AE;
+  --color-neutral-500: #717680;
+  --color-neutral-600: #535862;
+  --color-neutral-700: #414651;
+  --color-neutral-800: #252837;
+  --color-neutral-900: #181027;
+  --color-neutral-950: #0A0D12;
+  
+  /* Map slate to neutral for backward compatibility */
+  --color-slate-50: #FAFAFA;
+  --color-slate-100: #F5F5F5;
+  --color-slate-200: #E9EAEB;
+  --color-slate-300: #D5D7DA;
+  --color-slate-400: #A4A7AE;
+  --color-slate-500: #717680;
+  --color-slate-600: #535862;
+  --color-slate-700: #414651;
+  --color-slate-800: #252837;
+  --color-slate-900: #181027;
+  --color-slate-950: #0A0D12;
+  
+  /* Primary Color */
+  --color-primary-100: #C12116;
+  
+  /* Accent Colors */
+  --color-accent-red: #D9206E;
+  --color-accent-green: #079455;
+  --color-accent-yellow: #FDB022;
+  
+  /* Base Colors */
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+  
+  /* Brand colors (mapped to primary for compatibility) */
+  --color-brand-500: #C12116;
+  --color-brand-600: #A01D12;
+  --color-brand-700: #80180E;
+  
+  /* Typography - Nunito */
+  --font-family-sans: "Nunito", system-ui, sans-serif;
+  --font-display: "Nunito", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+  
+  /* Typography Scale - Display (as Tailwind font-size variants) */
+  --font-size-display-3xl: 60px / 72px;
+  --font-size-display-2xl: 48px / 60px;
+  --font-size-display-xl: 40px / 48px;
+  --font-size-display-lg: 36px / 44px;
+  --font-size-display-md: 32px / 40px;
+  --font-size-display-sm: 28px / 38px;
+  --font-size-display-xs: 24px / 36px;
+  
+  /* Letter spacing for display sizes */
+  --letter-spacing-display-2xl: -0.02em;
+  --letter-spacing-display-xl: -0.02em;
+  --letter-spacing-display-lg: -0.02em;
+  
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply min-h-screen bg-neutral-50 text-neutral-900 antialiased;
+    font-family: var(--font-family-sans);
+    font-size: 16px;
+    line-height: 30px;
+    overflow-x: hidden;
+  }
+  
+  html {
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-100);
+    color: var(--color-white);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  /* Display typography with letter spacing */
+  .text-display-2xl {
+    letter-spacing: var(--letter-spacing-display-2xl);
+  }
+  
+  .text-display-xl {
+    letter-spacing: var(--letter-spacing-display-xl);
+  }
+  
+  .text-display-lg {
+    letter-spacing: var(--letter-spacing-display-lg);
+  }
+}
