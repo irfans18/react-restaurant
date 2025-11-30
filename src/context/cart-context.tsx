@@ -16,6 +16,9 @@ import type {
 } from '@models'
 import { useAuth } from './auth-context'
 import { toast } from 'sonner'
+import { apiClient } from '@services/api/axios'
+import type { ApiResponse } from '@models'
+import { useQueryClient } from '@tanstack/react-query'
 
 type CartContextValue = {
   groups: CartRestaurantGroup[]
@@ -25,6 +28,9 @@ type CartContextValue = {
   updateItem: (payload: CartUpdatePayload) => Promise<void>
   removeItem: (id: number) => Promise<void>
   clearCart: () => Promise<void>
+  // Silent operations (no toasts)
+  removeItemSilent: (id: number) => Promise<void>
+  addItemSilent: (payload: CartAddPayload) => Promise<void>
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined)
@@ -40,6 +46,7 @@ const emptyCart: CartEnvelope = {
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { token } = useAuth()
+  const queryClient = useQueryClient()
   const { data, isLoading } = useCartQuery(Boolean(token))
   const addMutation = useAddToCartMutation()
   const updateMutation = useUpdateCartMutation()
@@ -76,6 +83,47 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     await clearMutation.mutateAsync()
   }, [clearMutation])
 
+  // Silent remove (no toast)
+  const removeItemSilent = useCallback(
+    async (id: number) => {
+      try {
+        await apiClient.delete(`/api/cart/${id}`)
+        await queryClient.invalidateQueries({ queryKey: ['cart'] })
+      } catch (error: unknown) {
+        // Handle 404 gracefully - item might already be removed or doesn't exist
+        if (
+          error instanceof Error &&
+          (error.message.includes('404') || error.message.toLowerCase().includes('not found'))
+        ) {
+          // Item already removed or doesn't exist, just invalidate to sync
+          await queryClient.invalidateQueries({ queryKey: ['cart'] })
+          return // Don't throw - this is expected in some cases
+        }
+        // For other errors, log but don't throw to prevent blocking the flow
+        // This allows checkout to continue even if some items fail to remove
+        console.warn('Failed to remove item silently (non-critical):', id, error)
+      }
+    },
+    [queryClient],
+  )
+
+  // Silent add (no toast)
+  const addItemSilent = useCallback(
+    async (payload: CartAddPayload) => {
+      if (!token) {
+        throw new Error('authentication required')
+      }
+      try {
+        await apiClient.post<ApiResponse<{ cartItem: unknown }>>('/api/cart', payload)
+        await queryClient.invalidateQueries({ queryKey: ['cart'] })
+      } catch (error) {
+        console.error('Failed to add item silently:', error)
+        throw error
+      }
+    },
+    [queryClient, token],
+  )
+
   const value = useMemo(
     () => ({
       groups: data?.cart ?? emptyCart.cart,
@@ -85,8 +133,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       updateItem,
       removeItem,
       clearCart,
+      removeItemSilent,
+      addItemSilent,
     }),
-    [addItem, clearCart, data, isLoading, removeItem, updateItem],
+    [addItem, addItemSilent, clearCart, data, isLoading, removeItem, removeItemSilent, updateItem],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

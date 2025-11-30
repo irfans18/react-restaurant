@@ -189,7 +189,7 @@ const HomePage = () => {
       <section className="relative -mx-4 -mt-8 h-screen overflow-hidden">
         <div className="absolute inset-0">
           <img src={burger} alt="Delicious food" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-neutral-900/80 to-neutral-900/60" />
+          <div className="absolute inset-0 bg-gradient-to-b from-neutral-900/0 to-neutral-900/80" />
         </div>
         <div className="relative z-10 flex h-full flex-col items-center justify-center gap-6 px-4 text-center text-white">
           <h1 className="text-display-2xl font-bold md:text-display-3xl">Explore Culinary Experiences</h1>

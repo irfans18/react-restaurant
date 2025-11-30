@@ -107,7 +107,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     async (payload: UpdateProfilePayload) => {
       const { data } = await apiClient.put<ApiResponse<User>>('/api/auth/profile', payload)
       setUser(data.data)
-      toast.success('Profile updated')
+      // Toast is handled optimistically in the profile page
     },
     [],
   )

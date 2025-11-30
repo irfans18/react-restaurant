@@ -38,8 +38,11 @@ apiClient.interceptors.response.use(
       }
       setAuthToken(null)
     }
+    // For 404 errors, include status code in message for easier handling
     const message =
-      (error.response?.data as { message?: string })?.message || error.message || 'Unexpected error'
+      (error.response?.data as { message?: string })?.message || 
+      (error.response?.status === 404 ? '404 Not Found' : error.message) || 
+      'Unexpected error'
     return Promise.reject(new Error(message))
   },
 )

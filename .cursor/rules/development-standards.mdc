@@ -32,13 +32,28 @@ alwaysApply: true
 - Use functional components with hooks
 - Use React Context for client-side state (Auth, Cart, Filters)
 - Use TanStack Query for server state and API calls
-- Implement optimistic UI updates for cart operations
+- **ALWAYS implement optimistic UI updates for all mutations and state changes**
 - Use custom hooks for reusable logic
 
 ### State Management
 - **React Context** for: AuthContext, CartContext, FilterContext
 - **TanStack Query** for: All API data fetching and mutations
 - **Local state** for: Component-specific UI state
+
+### Optimistic UI Updates (REQUIRED)
+- **MANDATORY**: All components that perform mutations (create, update, delete operations) MUST implement optimistic UI updates
+- Use TanStack Query's `onMutate`, `onError`, and `onSettled` callbacks for optimistic updates
+- Immediately update the UI before the server responds
+- Rollback changes if the mutation fails
+- Show loading states during optimistic updates
+- Apply to all operations including:
+  - Cart operations (add, update, remove items)
+  - Order creation and updates
+  - Review creation, update, and deletion
+  - Profile updates
+  - Any other mutation operations
+- Optimistic updates should feel instant and responsive to users
+- Always handle error rollback gracefully
 
 ### API Layer
 - Use Axios instance with baseURL from `.env`
@@ -87,9 +102,9 @@ src/
 ```
 
 ### File Naming Convention
-- **Use kebab-case for all file names** (e.g., `restaurant-detail.tsx`, `search-suggestions.tsx`, `use-restaurant-query.ts`)
-- Component files should match their component name in kebab-case
-- **Hook files should be placed in `src/hooks/` directory**
+- **Use kebab-case for all non-component file names** (e.g., `restaurant-detail.ts`, `search-suggestions.ts`, `use-restaurant-query.ts`)
+- **Component files should use PascalCase and match their component name** (e.g., `RestaurantDetail.tsx`, `Navbar.tsx`)
+- **Hook files should be placed in the `src/hooks/` directory**
 - Hook files should be prefixed with `use-` and use kebab-case (e.g., `src/hooks/use-restaurant-query.ts`)
 
 **Documentation References:**
@@ -111,10 +126,12 @@ src/
 - Review management (create, update, delete)
 
 ## Best Practices
-- Use optimistic UI for cart operations
+- **ALWAYS use optimistic UI for all mutations and state changes**
 - Implement proper loading states
-- Handle errors gracefully
+- Handle errors gracefully with rollback for optimistic updates
 - Use pagination for lists
 - Follow RESTful API patterns
 - Validate forms with Zod
 - Use proper TypeScript types throughout
+- Ensure all user interactions feel instant and responsive
+

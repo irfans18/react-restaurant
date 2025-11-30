@@ -54,13 +54,15 @@ export const CartDrawer = ({ children }: CartDrawerProps) => {
             <p className="text-sm text-slate-500">Total</p>
             <p className="text-xl font-semibold">{formatCurrency(summary.totalPrice)}</p>
           </div>
-          {groups.length === 0 ? (
-            <Button disabled>Proceed to checkout</Button>
-          ) : (
-            <Button asChild>
-              <Link to="/checkout">Proceed to checkout</Link>
-            </Button>
-          )}
+          <div className="flex justify-end">
+            {groups.length === 0 ? (
+              <Button disabled>Go to cart</Button>
+            ) : (
+              <Button asChild>
+                <Link to="/cart">Go to cart</Link>
+              </Button>
+            )}
+          </div>
         </div>
       </SheetContent>
     </Sheet>

@@ -82,7 +82,7 @@ export const Navbar = () => {
                 </button>
               </CartDrawer>
               <Link
-                to="/profile"
+                to="/my/profile"
                 className={`flex items-center gap-2 transition-colors ${textColorClasses} ${textHoverClasses}`}
               >
                 <div

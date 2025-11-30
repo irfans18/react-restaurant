@@ -9,19 +9,10 @@
   /* Neutral Colors */
   --color-neutral-25: #FDFDFD;
   --color-neutral-50: #FAFAFA;
-  --color-neutral-100: #F5F5F5;
-  --color-neutral-200: #E9EAEB;
-  --color-neutral-300: #D5D7DA;
-  --color-neutral-400: #A4A7AE;
-  --color-neutral-500: #717680;
-  --color-neutral-600: #535862;
-  --color-neutral-700: #414651;
-  --color-neutral-800: #252837;
-  --color-neutral-900: #181027;
   --color-neutral-950: #0A0D12;
   
   /* Map slate to neutral for backward compatibility */
-  --color-slate-50: #FAFAFA;
+  /* --color-slate-50: #FAFAFA;
   --color-slate-100: #F5F5F5;
   --color-slate-200: #E9EAEB;
   --color-slate-300: #D5D7DA;
@@ -31,7 +22,7 @@
   --color-slate-700: #414651;
   --color-slate-800: #252837;
   --color-slate-900: #181027;
-  --color-slate-950: #0A0D12;
+  --color-slate-950: #0A0D12; */
   
   /* Primary Color */
   --color-primary-100: #C12116;

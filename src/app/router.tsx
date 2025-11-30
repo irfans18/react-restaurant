@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import AppLayout from './app-layout'
 import HomePage from '@pages/Home'
 import RestaurantPage from '@pages/Restaurant'
@@ -8,14 +8,10 @@ import OrdersPage from '@pages/Orders'
 import LoginPage from '@pages/Auth/login'
 import RegisterPage from '@pages/Auth/register'
 import ProfilePage from '@pages/Profile'
+import SuccessPage from '@pages/Success'
 import { ProtectedRoute } from '@components/common/protected-route'
-
-const ErrorElement = () => (
-  <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-    <h1 className="text-3xl font-display">Something went wrong</h1>
-    <p className="text-slate-600">Please refresh the page or try again later.</p>
-  </div>
-)
+import { MyAccountLayout } from '@components/common/my-account-layout'
+import ErrorElement from '@components/common/error-element'
 
 export const router = createBrowserRouter([
   {
@@ -34,20 +30,26 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: '/orders',
+        path: '/my',
         element: (
           <ProtectedRoute>
-            <OrdersPage />
+            <MyAccountLayout />
           </ProtectedRoute>
         ),
-      },
-      {
-        path: '/profile',
-        element: (
-          <ProtectedRoute>
-            <ProfilePage />
-          </ProtectedRoute>
-        ),
+        children: [
+          {
+            index: true,
+            element: <Navigate to="/my/profile" replace />,
+          },
+          {
+            path: 'profile',
+            element: <ProfilePage />,
+          },
+          {
+            path: 'orders',
+            element: <OrdersPage />,
+          },
+        ],
       },
     ],
   },
@@ -59,6 +61,11 @@ export const router = createBrowserRouter([
   {
     path: '/register',
     element: <RegisterPage />,
+    errorElement: <ErrorElement />,
+  },
+  {
+    path: '/success',
+    element: <SuccessPage />,
     errorElement: <ErrorElement />,
   },
 ])
