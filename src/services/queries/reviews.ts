@@ -35,6 +35,37 @@ export const useReviewsQuery = (restaurantId?: string, params?: ReviewQueryParam
   })
 }
 
+type MyReview = Review & {
+  restaurant?: {
+    id: number
+    name: string
+    logo?: string
+  }
+}
+
+type MyReviewsResponse = {
+  reviews: MyReview[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}
+
+const fetchMyReviews = async (params?: ReviewQueryParams) => {
+  const { data } = await apiClient.get<ApiResponse<MyReviewsResponse>>('/api/review/my-reviews', { params })
+  return data.data
+}
+
+export const useMyReviewsQuery = (params?: ReviewQueryParams, enabled = true) => {
+  return useQuery<MyReviewsResponse>({
+    queryKey: ['my-reviews', params],
+    queryFn: () => fetchMyReviews(params),
+    enabled,
+  })
+}
+
 const createReview = async (payload: ReviewPayload) => {
   const { data } = await apiClient.post<ApiResponse<{ review: Review }>>('/api/review', payload)
   return data.data.review
@@ -56,6 +87,7 @@ export const useCreateReviewMutation = () => {
     mutationFn: createReview,
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['reviews', String(variables.restaurantId)] })
+      queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
   })
 }
@@ -73,6 +105,7 @@ export const useUpdateReviewMutation = () => {
       } else {
         queryClient.invalidateQueries({ queryKey: ['reviews'] })
       }
+      queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
   })
 }

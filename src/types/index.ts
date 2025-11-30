@@ -61,6 +61,8 @@ export type Review = {
   createdAt?: string
   updatedAt?: string
   user: Pick<User, 'id' | 'name'>
+  transactionId?: string
+  restaurantId?: number
 }
 
 export type CartMenuItem = {
