@@ -5,6 +5,7 @@ import RestaurantPage from '@pages/Restaurant'
 import CartPage from '@pages/Cart'
 import CheckoutPage from '@pages/Checkout'
 import OrdersPage from '@pages/Orders'
+import CategoryPage from '@pages/Category'
 import LoginPage from '@pages/Auth/login'
 import RegisterPage from '@pages/Auth/register'
 import ProfilePage from '@pages/Profile'
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
     errorElement: <ErrorElement />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/category', element: <CategoryPage /> },
       { path: '/restaurant/:id', element: <RestaurantPage /> },
       { path: '/cart', element: <CartPage /> },
       {

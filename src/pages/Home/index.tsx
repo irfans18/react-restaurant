@@ -233,7 +233,7 @@ const HomePage = () => {
         <section className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-display-md font-bold text-neutral-900">Recommended</h2>
-            <Link to="/" className="text-primary-100 hover:underline">
+            <Link to="/category" className="text-primary-100 hover:underline">
               See All
             </Link>
           </div>

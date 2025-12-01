@@ -19,8 +19,12 @@ export const RestaurantCard = ({ restaurant }: RestaurantCardProps) => {
     <Link to={`/restaurant/${restaurant.id}`}>
       <Card className="h-full transition-all hover:shadow-lg">
         <CardContent className="flex items-center gap-4 p-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-100 text-lg font-bold text-white">
-            {initials}
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-100">
+            {restaurant.logo ? (
+              <img src={restaurant.logo} alt={restaurant.name} className="h-full w-full object-cover" />
+            ) : (
+              <span className="text-lg font-bold text-white">{initials}</span>
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">

@@ -1,6 +1,6 @@
 {
-  "name": "react-restaurant-frontend",
-  "private": true,
+  "name": "react-resto",
+  "private": false,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
