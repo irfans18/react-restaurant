@@ -154,7 +154,7 @@ export const useCreateReviewMutation = () => {
 
       return { previousReviews, previousMyReviews, toastId }
     },
-    onError: (err, variables, context) => {
+    onError: (_err, variables, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)
@@ -237,7 +237,7 @@ export const useUpdateReviewMutation = () => {
 
       return { previousReviews, previousMyReviews, toastId, restaurantId }
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)
@@ -283,13 +283,13 @@ export const useDeleteReviewMutation = () => {
       const reviewQueries = cache.findAll({ queryKey: ['reviews'] })
       const myReviewQuery = cache.find({ queryKey: ['my-reviews'] })
 
-      const previousStates: Array<{ queryKey: unknown[]; data: unknown }> = []
+      const previousStates: Array<{ queryKey: readonly unknown[]; data: unknown }> = []
 
       // Store previous states for all review queries
       reviewQueries.forEach((query) => {
         const data = query.state.data as ReviewListResponse | undefined
         if (data) {
-          previousStates.push({ queryKey: query.queryKey, data })
+          previousStates.push({ queryKey: query.queryKey as readonly unknown[], data })
           // Optimistically remove the review
           const updatedData = {
             ...data,
@@ -320,7 +320,7 @@ export const useDeleteReviewMutation = () => {
 
       return { previousStates, toastId }
     },
-    onError: (err, id, context) => {
+    onError: (_err, _id, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)

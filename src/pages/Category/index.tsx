@@ -5,7 +5,6 @@ import { LoadingSkeleton } from '@components/common/loading-skeleton'
 import { EmptyState } from '@components/common/empty-state'
 import { Input } from '@components/ui/input'
 import { Star } from 'lucide-react'
-import type { Restaurant } from '@models'
 
 type DistanceOption = 'nearby' | '1' | '3' | '5'
 

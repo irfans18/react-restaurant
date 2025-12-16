@@ -79,15 +79,15 @@ const ProfilePage = () => {
           <div className="space-y-4">
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">Name</label>
-              <Input {...form.register('name')} defaultValue={displayUser.name} />
+              <Input {...form.register('name')} defaultValue={displayUser?.name ?? ''} />
             </div>
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">Email</label>
-              <Input type="email" value={displayUser.email} disabled className="bg-slate-50" />
+              <Input type="email" value={displayUser?.email ?? ''} disabled className="bg-slate-50" />
             </div>
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">Nomor Handphone</label>
-              <Input {...form.register('phone')} defaultValue={displayUser.phone} />
+              <Input {...form.register('phone')} defaultValue={displayUser?.phone ?? ''} />
             </div>
           </div>
           <Button type="submit" className="w-full bg-brand-500 hover:bg-brand-600" disabled={isUpdating}>

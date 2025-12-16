@@ -208,7 +208,7 @@ export const useAddToCartMutation = () => {
 
       return { previousCart, toastId }
     },
-    onError: (err, newItem, context) => {
+    onError: (_err, _newItem, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)
@@ -317,7 +317,7 @@ export const useUpdateCartMutation = () => {
 
       return { previousCart: undefined, toastId: undefined, isDelete: false }
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)
@@ -382,7 +382,7 @@ export const useRemoveCartMutation = () => {
 
       return { previousCart, toastId }
     },
-    onError: (err, id, context) => {
+    onError: (err, _id, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)
@@ -437,7 +437,7 @@ export const useClearCartMutation = () => {
 
       return { previousCart, toastId }
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       // Dismiss the optimistic success toast
       if (context?.toastId) {
         toast.dismiss(context.toastId)

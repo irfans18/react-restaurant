@@ -39,7 +39,6 @@ const CheckoutPage = () => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('BNI')
   const [deliveryAddress, setDeliveryAddress] = useState('JL. Sudirman No. 25, Jakarta Pusat, 10220')
   const [showAddressDialog, setShowAddressDialog] = useState(false)
-  const [selectedGroups, setSelectedGroups] = useState<CartRestaurantGroup[]>([])
   const [unselectedGroups, setUnselectedGroups] = useState<CartRestaurantGroup[]>([])
   const [isProcessing, setIsProcessing] = useState(false)
 
@@ -63,7 +62,6 @@ const CheckoutPage = () => {
   }, [location.state, groups])
 
   useEffect(() => {
-    setSelectedGroups(locationState.selectedGroups)
     setUnselectedGroups(locationState.unselectedGroups)
   }, [locationState])
 
@@ -81,12 +79,10 @@ const CheckoutPage = () => {
     return groups
   }, [groups, locationState.selectedGroups])
 
-  // Sync selectedGroups state for unselected items tracking (used during checkout)
+  // Sync unselectedGroups state for unselected items tracking (used during checkout)
   useEffect(() => {
     if (locationState.selectedGroups.length > 0) {
       const selectedRestaurantIds = new Set(locationState.selectedGroups.map((g) => g.restaurant.id))
-      const updatedSelectedGroups = groups.filter((g) => selectedRestaurantIds.has(g.restaurant.id))
-      setSelectedGroups(updatedSelectedGroups)
       
       // Update unselectedGroups to reflect current cart state
       const updatedUnselectedGroups = groups.filter((g) => !selectedRestaurantIds.has(g.restaurant.id))
