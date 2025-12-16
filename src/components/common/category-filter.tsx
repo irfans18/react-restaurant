@@ -22,7 +22,7 @@ type CategoryFilterProps = {
 
 export const CategoryFilter = ({ selectedCategory, onCategoryChange }: CategoryFilterProps) => {
   return (
-    <div className="flex justify-center gap-4 overflow-x-auto pb-4">
+    <div className="flex flex-wrap lg:justify-between gap-4 pb-4">
       {categories.map((category) => (
         <button
           key={category.id}

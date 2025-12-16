@@ -23,6 +23,8 @@ const addToCart = async (payload: CartAddPayload) => {
 }
 
 const updateCart = async ({ id, quantity }: CartUpdatePayload) => {
+  // According to Swagger docs, PUT requires quantity >= 1
+  // The mutation function handles quantity <= 0 by using DELETE instead
   const { data } = await apiClient.put<ApiResponse<{ cartItem: unknown }>>(`/api/cart/${id}`, {
     quantity,
   })
@@ -30,8 +32,18 @@ const updateCart = async ({ id, quantity }: CartUpdatePayload) => {
 }
 
 const removeCartItem = async (id: number) => {
-  await apiClient.delete(`/api/cart/${id}`)
-  return id
+  try {
+    await apiClient.delete(`/api/cart/${id}`)
+    return id
+  } catch (error: unknown) {
+    // Handle 404 gracefully - item might already be removed or doesn't exist
+    if (error instanceof Error && (error.message.includes('404') || error.message.includes('Not Found'))) {
+      // Item already removed or doesn't exist, treat as success
+      return id
+    }
+    // Re-throw other errors
+    throw error
+  }
 }
 
 const clearCart = async () => {
@@ -102,27 +114,70 @@ export const useAddToCartMutation = () => {
 
       // Snapshot previous value for rollback
       const previousCart = queryClient.getQueryData<CartEnvelope>(['cart'])
+      const quantity = newItem.quantity ?? 1
+      const menu = findMenuFromCache(queryClient, newItem.restaurantId, newItem.menuId)
 
-      if (previousCart) {
-        const quantity = newItem.quantity ?? 1
-        const menu = findMenuFromCache(queryClient, newItem.restaurantId, newItem.menuId)
+      // Initialize cart if it doesn't exist
+      const currentCart: CartEnvelope = previousCart ?? {
+        cart: [],
+        summary: {
+          totalItems: 0,
+          totalPrice: 0,
+          restaurantCount: 0,
+        },
+      }
 
-        // Find existing restaurant group
-        let existingGroup = previousCart.cart.find((group) => group.restaurant.id === newItem.restaurantId)
+      // Find existing restaurant group
+      let existingGroup = currentCart.cart.find((group) => group.restaurant.id === newItem.restaurantId)
 
-        if (existingGroup) {
-          // Find existing item in group
-          const existingItem = existingGroup.items.find((item) => item.menu.id === newItem.menuId)
+      if (existingGroup) {
+        // Find existing item in group
+        const existingItem = existingGroup.items.find((item) => item.menu.id === newItem.menuId)
 
-          if (existingItem) {
-            // Increment quantity of existing item
-            existingItem.quantity += quantity
-            existingItem.itemTotal = existingItem.menu.price * existingItem.quantity
+        if (existingItem) {
+          // Increment quantity of existing item
+          existingItem.quantity += quantity
+          existingItem.itemTotal = existingItem.menu.price * existingItem.quantity
+        } else {
+          // Add new item to existing group
+          if (menu) {
+            const newCartItem: CartMenuItem = {
+              id: Date.now(), // Temporary ID, will be replaced by server
+              menu: {
+                id: menu.id,
+                foodName: menu.foodName,
+                price: menu.price,
+                type: menu.type,
+                image: menu.image,
+              },
+              quantity,
+              itemTotal: menu.price * quantity,
+            }
+            existingGroup.items.push(newCartItem)
           } else {
-            // Add new item to existing group
-            if (menu) {
-              const newCartItem: CartMenuItem = {
-                id: Date.now(), // Temporary ID, will be replaced by server
+            // If menu not found in cache, we can't do full optimistic update
+            // Just increment total items count - server will provide full data
+            currentCart.summary.totalItems += quantity
+            queryClient.setQueryData(['cart'], currentCart)
+            return { previousCart, toastId }
+          }
+        }
+
+        // Recalculate group subtotal
+        existingGroup.subtotal = existingGroup.items.reduce((sum, item) => sum + item.itemTotal, 0)
+      } else {
+        // Create new restaurant group
+        if (menu) {
+          const restaurant = queryClient.getQueryData<RestaurantDetail>(['restaurant', String(newItem.restaurantId)])
+          const newGroup: CartRestaurantGroup = {
+            restaurant: {
+              id: newItem.restaurantId,
+              name: restaurant?.name ?? '',
+              logo: restaurant?.logo,
+            },
+            items: [
+              {
+                id: Date.now(), // Temporary ID
                 menu: {
                   id: menu.id,
                   foodName: menu.foodName,
@@ -132,62 +187,24 @@ export const useAddToCartMutation = () => {
                 },
                 quantity,
                 itemTotal: menu.price * quantity,
-              }
-              existingGroup.items.push(newCartItem)
-            } else {
-              // If menu not found in cache, we can't do full optimistic update
-              // Just increment total items count - server will provide full data
-              previousCart.summary.totalItems += quantity
-              queryClient.setQueryData(['cart'], previousCart)
-              // toastId is already defined at the start of onMutate
-              return { previousCart, toastId }
-            }
-          }
-
-          // Recalculate group subtotal
-          existingGroup.subtotal = existingGroup.items.reduce((sum, item) => sum + item.itemTotal, 0)
-        } else {
-          // Create new restaurant group
-          if (menu) {
-            const restaurant = queryClient.getQueryData<RestaurantDetail>(['restaurant', String(newItem.restaurantId)])
-            const newGroup: CartRestaurantGroup = {
-              restaurant: {
-                id: newItem.restaurantId,
-                name: restaurant?.name ?? '',
-                logo: restaurant?.logo,
               },
-              items: [
-                {
-                  id: Date.now(), // Temporary ID
-                  menu: {
-                    id: menu.id,
-                    foodName: menu.foodName,
-                    price: menu.price,
-                    type: menu.type,
-                    image: menu.image,
-                  },
-                  quantity,
-                  itemTotal: menu.price * quantity,
-                },
-              ],
-              subtotal: menu.price * quantity,
-            }
-            previousCart.cart.push(newGroup)
-          } else {
-            // If menu not found, just update summary count
-            previousCart.summary.totalItems += quantity
-            queryClient.setQueryData(['cart'], previousCart)
-            // toastId is already defined at the start of onMutate
-            return { previousCart, toastId }
+            ],
+            subtotal: menu.price * quantity,
           }
+          currentCart.cart.push(newGroup)
+        } else {
+          // If menu not found, just update summary count
+          currentCart.summary.totalItems += quantity
+          queryClient.setQueryData(['cart'], currentCart)
+          return { previousCart, toastId }
         }
-
-        // Recalculate summary
-        previousCart.summary = recalculateSummary(previousCart.cart)
-
-        // Optimistically update the cache
-        queryClient.setQueryData(['cart'], previousCart)
       }
+
+      // Recalculate summary
+      currentCart.summary = recalculateSummary(currentCart.cart)
+
+      // Optimistically update the cache
+      queryClient.setQueryData(['cart'], currentCart)
 
       return { previousCart, toastId }
     },
@@ -212,11 +229,27 @@ export const useAddToCartMutation = () => {
 export const useUpdateCartMutation = () => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: updateCart,
+    mutationFn: async ({ id, quantity }: CartUpdatePayload) => {
+      // According to Swagger docs, PUT requires quantity >= 1
+      // If quantity is 0 or less, use DELETE endpoint instead
+      if (quantity <= 0) {
+        // Use delete mutation instead
+        try {
+          await removeCartItem(id)
+          return { id, deleted: true }
+        } catch (error: unknown) {
+          // Handle 404 gracefully - item might already be removed
+          if (error instanceof Error && (error.message.includes('404') || error.message.includes('Not Found'))) {
+            // Item already removed, treat as success
+            return { id, deleted: true }
+          }
+          // Re-throw other errors
+          throw error
+        }
+      }
+      return updateCart({ id, quantity })
+    },
     onMutate: async ({ id, quantity }) => {
-      // Show success toast immediately (optimistic)
-      const toastId = toast.success('Cart updated')
-
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: ['cart'] })
 
@@ -224,27 +257,65 @@ export const useUpdateCartMutation = () => {
       const previousCart = queryClient.getQueryData<CartEnvelope>(['cart'])
 
       if (previousCart) {
-        // Find and update item optimistically
-        for (const group of previousCart.cart) {
-          const item = group.items.find((item) => item.id === id)
-          if (item) {
-            item.quantity = quantity
-            item.itemTotal = item.menu.price * quantity
+        // If quantity is 0 or less, handle as deletion
+        if (quantity <= 0) {
+          const toastId = toast.success('Removed from cart')
+          
+          // Find and remove item optimistically
+          for (let i = 0; i < previousCart.cart.length; i++) {
+            const group = previousCart.cart[i]
+            const itemIndex = group.items.findIndex((item) => item.id === id)
 
-            // Recalculate group subtotal
-            group.subtotal = group.items.reduce((sum, i) => sum + i.itemTotal, 0)
-            break
+            if (itemIndex !== -1) {
+              // Remove the item
+              group.items.splice(itemIndex, 1)
+
+              // If group is now empty, remove the group
+              if (group.items.length === 0) {
+                previousCart.cart.splice(i, 1)
+              } else {
+                // Recalculate group subtotal
+                group.subtotal = group.items.reduce((sum, item) => sum + item.itemTotal, 0)
+              }
+              break
+            }
           }
+
+          // Recalculate summary
+          previousCart.summary = recalculateSummary(previousCart.cart)
+
+          // Optimistically update the cache
+          queryClient.setQueryData(['cart'], previousCart)
+
+          return { previousCart, toastId, isDelete: true }
+        } else {
+          // Show success toast immediately (optimistic)
+          const toastId = toast.success('Cart updated')
+
+          // Find and update item optimistically
+          for (const group of previousCart.cart) {
+            const item = group.items.find((item) => item.id === id)
+            if (item) {
+              item.quantity = quantity
+              item.itemTotal = item.menu.price * quantity
+
+              // Recalculate group subtotal
+              group.subtotal = group.items.reduce((sum, i) => sum + i.itemTotal, 0)
+              break
+            }
+          }
+
+          // Recalculate summary
+          previousCart.summary = recalculateSummary(previousCart.cart)
+
+          // Optimistically update the cache
+          queryClient.setQueryData(['cart'], previousCart)
+
+          return { previousCart, toastId, isDelete: false }
         }
-
-        // Recalculate summary
-        previousCart.summary = recalculateSummary(previousCart.cart)
-
-        // Optimistically update the cache
-        queryClient.setQueryData(['cart'], previousCart)
       }
 
-      return { previousCart, toastId }
+      return { previousCart: undefined, toastId: undefined, isDelete: false }
     },
     onError: (err, variables, context) => {
       // Dismiss the optimistic success toast
@@ -255,7 +326,10 @@ export const useUpdateCartMutation = () => {
       if (context?.previousCart) {
         queryClient.setQueryData(['cart'], context.previousCart)
       }
-      toast.error('Failed to update cart item')
+      const errorMessage = context?.isDelete 
+        ? 'Failed to remove item from cart'
+        : 'Failed to update cart item'
+      toast.error(errorMessage)
     },
     onSuccess: () => {
       // Refetch to get server truth
@@ -313,7 +387,17 @@ export const useRemoveCartMutation = () => {
       if (context?.toastId) {
         toast.dismiss(context.toastId)
       }
-      // Rollback to previous state on error
+      
+      // Handle 404 errors gracefully - item might already be removed
+      const isNotFound = err instanceof Error && (err.message.includes('404') || err.message.includes('Not Found'))
+      
+      if (isNotFound) {
+        // Item already removed, just sync with server - no need to rollback or show error
+        queryClient.invalidateQueries({ queryKey: ['cart'] })
+        return
+      }
+      
+      // Rollback to previous state on other errors
       if (context?.previousCart) {
         queryClient.setQueryData(['cart'], context.previousCart)
       }

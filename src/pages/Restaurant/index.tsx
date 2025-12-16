@@ -5,6 +5,7 @@ import { ProductCard } from '@components/common/product-card'
 import { ReviewCard } from '@components/common/review-card'
 import { LoadingSkeleton } from '@components/common/loading-skeleton'
 import { EmptyState } from '@components/common/empty-state'
+import { MobileCartSummary } from '@components/common/mobile-cart-summary'
 import { Button } from '@components/ui/button'
 import { Star, Share2 } from 'lucide-react'
 
@@ -48,7 +49,8 @@ const RestaurantPage = () => {
   }
 
   return (
-    <div className="container space-y-8 px-4 py-8 pt-[120px] md:px-10 lg:px-[120px]">
+    <>
+      <div className="container space-y-8 px-4 py-8 pt-[120px] pb-24 md:pb-8 md:px-10 lg:px-[120px]">
       {/* Image Gallery Section */}
       <section>
         {displayImages.length > 0 ? (
@@ -227,7 +229,10 @@ const RestaurantPage = () => {
           <EmptyState title="No reviews yet" description="Be the first to review this restaurant." />
         )}
       </section>
-    </div>
+      </div>
+      {/* Mobile Cart Summary - Fixed at bottom on mobile only */}
+      {data && <MobileCartSummary restaurantId={data.id} />}
+    </>
   )
 }
 

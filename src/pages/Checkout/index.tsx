@@ -30,7 +30,7 @@ type CheckoutLocationState = {
 }
 
 const CheckoutPage = () => {
-  const { groups, updateItem, removeItemSilent, addItemSilent } = useCart()
+  const { groups, updateItem, removeItem, removeItemSilent, addItemSilent } = useCart()
   const { user } = useAuth()
   const checkoutMutation = useCheckoutMutation()
   const queryClient = useQueryClient()
@@ -67,8 +67,32 @@ const CheckoutPage = () => {
     setUnselectedGroups(locationState.unselectedGroups)
   }, [locationState])
 
-  // Use selected groups for display
-  const filteredGroups = selectedGroups
+  // Compute filteredGroups directly from current cart data, filtered by selected restaurant IDs
+  // This ensures the payment summary always reflects the current cart state
+  const filteredGroups = useMemo(() => {
+    if (locationState.selectedGroups.length > 0) {
+      // Get restaurant IDs from initially selected groups
+      const selectedRestaurantIds = new Set(locationState.selectedGroups.map((g) => g.restaurant.id))
+      
+      // Filter current cart groups by selected restaurant IDs
+      // This ensures we always use the latest cart data (with updated quantities, prices, etc.)
+      return groups.filter((g) => selectedRestaurantIds.has(g.restaurant.id))
+    }
+    return groups
+  }, [groups, locationState.selectedGroups])
+
+  // Sync selectedGroups state for unselected items tracking (used during checkout)
+  useEffect(() => {
+    if (locationState.selectedGroups.length > 0) {
+      const selectedRestaurantIds = new Set(locationState.selectedGroups.map((g) => g.restaurant.id))
+      const updatedSelectedGroups = groups.filter((g) => selectedRestaurantIds.has(g.restaurant.id))
+      setSelectedGroups(updatedSelectedGroups)
+      
+      // Update unselectedGroups to reflect current cart state
+      const updatedUnselectedGroups = groups.filter((g) => !selectedRestaurantIds.has(g.restaurant.id))
+      setUnselectedGroups(updatedUnselectedGroups)
+    }
+  }, [groups, locationState.selectedGroups])
 
   // Calculate filtered summary
   const filteredSummary = useMemo((): CartSummary => {
@@ -103,6 +127,9 @@ const CheckoutPage = () => {
   const handleDecrement = (itemId: number, currentQuantity: number) => {
     if (currentQuantity > 1) {
       handleQuantityChange(itemId, currentQuantity - 1)
+    } else {
+      // Remove item when quantity reaches 0
+      removeItem(itemId)
     }
   }
 

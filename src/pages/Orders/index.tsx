@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useOrdersQuery } from '@services/queries/orders'
+import { useOrdersQuery, useUpdateOrderStatusMutation } from '@services/queries/orders'
 import type { OrderStatus } from '@models'
-import { User, Search, Utensils, Star, CheckCircle2 } from 'lucide-react'
+import { User, Search, Utensils, Star, CheckCircle2, ArrowRight } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
 import { LoadingSkeleton } from '@components/common/loading-skeleton'
@@ -28,6 +28,7 @@ const OrdersPage = () => {
   } | null>(null)
   const createReviewMutation = useCreateReviewMutation()
   const updateReviewMutation = useUpdateReviewMutation()
+  const updateOrderStatusMutation = useUpdateOrderStatusMutation()
 
   const { data, isLoading, isFetching } = useOrdersQuery(
     { status: status === 'all' ? undefined : status },
@@ -44,9 +45,10 @@ const OrdersPage = () => {
   // Note: Reviews are matched by restaurantId only since reviews don't include transactionId
   // Reviews have restaurant.id, not restaurantId directly
   const reviewsMap = useMemo(() => {
-    if (!reviewsData?.reviews) return new Map<number, typeof reviewsData.reviews[0]>()
-    const map = new Map<number, typeof reviewsData.reviews[0]>()
-    reviewsData.reviews.forEach((review) => {
+    const reviews = reviewsData?.reviews ?? []
+    type ReviewType = typeof reviews extends (infer U)[] ? U : never
+    const map = new Map<number, ReviewType>()
+    reviews.forEach((review) => {
       // Reviews have restaurant.id based on the API response structure
       const restaurantId = review.restaurant?.id
       if (restaurantId) {
@@ -55,7 +57,7 @@ const OrdersPage = () => {
       }
     })
     return map
-  }, [reviewsData?.reviews])
+  }, [reviewsData])
 
   const handleGiveReview = (restaurantId: number, transactionId: string, reviewId?: number, defaultValues?: { star?: number; comment?: string }) => {
     setReviewDialog({
@@ -69,22 +71,36 @@ const OrdersPage = () => {
   }
 
   const handleReviewSubmit = async (payload: Parameters<typeof createReviewMutation.mutateAsync>[0]) => {
-    try {
-      if (reviewDialog?.reviewId && reviewDialog.mode === 'edit') {
-        await updateReviewMutation.mutateAsync({
-          id: reviewDialog.reviewId,
-          payload: {
-            star: payload.star,
-            comment: payload.comment,
-          },
-        })
-      } else {
-        await createReviewMutation.mutateAsync(payload)
-      }
-      setReviewDialog(null)
-    } catch (error) {
-      // Error is handled by the mutation and toast
-      throw error
+    if (reviewDialog?.reviewId && reviewDialog.mode === 'edit') {
+      await updateReviewMutation.mutateAsync({
+        id: reviewDialog.reviewId,
+        payload: {
+          star: payload.star,
+          comment: payload.comment,
+        },
+      })
+    } else {
+      await createReviewMutation.mutateAsync(payload)
+    }
+    setReviewDialog(null)
+  }
+
+  // Get the next status in the progression
+  const getNextStatus = (currentStatus: OrderStatus): OrderStatus | null => {
+    const statusProgression: Record<OrderStatus, OrderStatus | null> = {
+      preparing: 'on_the_way',
+      on_the_way: 'delivered',
+      delivered: 'done',
+      done: null, // Cannot proceed from done
+      cancelled: null, // Cannot proceed from cancelled
+    }
+    return statusProgression[currentStatus] ?? null
+  }
+
+  const handleProceedOrder = async (orderId: number, currentStatus: OrderStatus) => {
+    const nextStatus = getNextStatus(currentStatus)
+    if (nextStatus) {
+      await updateOrderStatusMutation.mutateAsync({ id: orderId, status: nextStatus })
     }
   }
 
@@ -104,7 +120,7 @@ const OrdersPage = () => {
         )
       )
     })
-  }, [data?.orders, searchQuery])
+  }, [data, searchQuery])
 
   return (
     <>
@@ -184,7 +200,7 @@ const OrdersPage = () => {
                           )}
                         </div>
                         <Link
-                          to={`/restaurant/${group.restaurant?.id ?? group.restaurantId ?? ''}`}
+                          to={`/restaurant/${group.restaurant?.id ?? ''}`}
                           className="font-medium text-slate-900 transition-colors hover:text-brand-500"
                         >
                           {group.restaurant?.name ?? 'Unknown Restaurant'}
@@ -217,10 +233,57 @@ const OrdersPage = () => {
         ))}
       </div>
 
+                      {/* Payment Summary */}
+                      <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-600">Subtotal</span>
+                          <span className="font-medium text-slate-900">{formatCurrency(order.pricing.subtotal)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-600">Delivery Fee</span>
+                          <span className="font-medium text-slate-900">{formatCurrency(order.pricing.deliveryFee)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-600">Service Fee</span>
+                          <span className="font-medium text-slate-900">{formatCurrency(order.pricing.serviceFee)}</span>
+                        </div>
+                        <div className="flex justify-between border-t border-slate-200 pt-2">
+                          <span className="font-semibold text-slate-900">Total</span>
+                          <span className="text-lg font-bold text-slate-900">{formatCurrency(order.pricing.totalPrice)}</span>
+                        </div>
+                      </div>
+
+                      {/* Proceed Order Button - Show for orders that can be progressed */}
+                      {(() => {
+                        const nextStatus = getNextStatus(order.status)
+                        if (!nextStatus) return null
+
+                        const nextStatusLabels: Record<OrderStatus, string> = {
+                          preparing: 'Mark as On the Way',
+                          on_the_way: 'Mark as Delivered',
+                          delivered: 'Mark as Done',
+                          done: '',
+                          cancelled: '',
+                        }
+
+                        return (
+                          <div className="mt-4 flex justify-end">
+                            <Button
+                              onClick={() => handleProceedOrder(order.id, order.status)}
+                              disabled={updateOrderStatusMutation.isPending}
+                              className="bg-brand-500 text-white hover:bg-brand-600"
+                            >
+                              {nextStatusLabels[order.status]}
+                              <ArrowRight className="ml-2 h-4 w-4" />
+                            </Button>
+                          </div>
+                        )
+                      })()}
+
                       {/* Review Section - Only for done orders */}
                       {order.status === 'done' && (() => {
-                        // Get restaurantId from order - it's in restaurantId field, not restaurant.id
-                        const restaurantId = group.restaurantId ?? group.restaurant?.id ?? 0
+                        // Get restaurantId from order - it's in restaurant.id field
+                        const restaurantId = group.restaurant?.id ?? 0
                         // Match review by restaurantId only since reviews don't include transactionId
                         const existingReview = reviewsMap.get(restaurantId)
 
